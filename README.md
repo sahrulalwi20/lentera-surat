@@ -1,8 +1,9 @@
 # 🏮 LENTERA SDN PULE 1
-**Layanan Elektronik Tata Persuratan dan Arsip — SD Negeri Pule 1**
 
 <div align="center">
 <img src="./logo.png" alt="Logo LENTERA SDN PULE 1" width="140" />
+  
+**Layanan Elektronik Tata Persuratan dan Arsip — SD Negeri Pule 1**
 
 Aplikasi web modern berbasis *serverless* dan *Progressive Web App (PWA)* untuk mengelola pencatatan surat masuk, penerbitan nomor surat keluar otomatis sesuai regulasi kedinasan, serta pemantauan disposisi tindak lanjut secara *real-time*.
 
