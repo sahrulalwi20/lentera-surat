@@ -7,6 +7,10 @@
   <meta name="theme-color" content="#2563EB" />
   <meta name="description" content="Layanan Elektronik Tata Persuratan dan Arsip — LENTERA SDN PULE 1" />
 
+  <!-- Favicon & Ikon Aplikasi (Menggunakan file logo.png di root GitHub) -->
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+
   <!-- PWA Manifest via Data URI -->
   <link rel="manifest" href='data:application/manifest+json,{
     "name": "LENTERA SDN PULE 1",
@@ -17,9 +21,9 @@
     "theme_color": "#2563EB",
     "icons": [
       {
-        "src": "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2724%27 fill=%27%232563EB%27/%3E%3Cg fill=%27none%27 stroke=%27white%27 stroke-width=%273.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M36 44 C36 26, 44 18, 50 18 C56 18, 64 26, 64 44%27/%3E%3Cpath d=%27M38 42 L34 64 C34 68, 38 70, 50 70 C62 70, 66 68, 66 64 L62 42%27/%3E%3C/g%3E%3Cg fill=%27white%27%3E%3Crect x=%2745%27 y=%2729%27 width=%2710%27 height=%274%27 rx=%272%27/%3E%3Crect x=%2741%27 y=%2733%27 width=%2718%27 height=%274%27 rx=%272%27/%3E%3Crect x=%2743%27 y=%2738%27 width=%2714%27 height=%273.5%27 rx=%271.5%27/%3E%3Crect x=%2744%27 y=%2743%27 width=%2712%27 height=%273%27 rx=%271.5%27/%3E%3Cpath d=%27M44 48 L56 48 C59 54, 59 61, 55 65 L53 65 C54 61, 52 57, 50 54 C48 57, 46 61, 47 65 L45 65 C41 61, 41 54, 44 48 Z%27/%3E%3Cpath d=%27M50 57 C52 59.5, 52.5 62.5, 50 64.5 C47.5 62.5, 48 59.5, 50 57 Z%27/%3E%3Cpath d=%27M42 67 L58 67 L60 73 L40 73 Z%27/%3E%3Crect x=%2737%27 y=%2775%27 width=%2726%27 height=%275.5%27 rx=%272.75%27/%3E%3C/g%3E%3C/svg%3E",
-        "sizes": "192x192",
-        "type": "image/svg+xml"
+        "src": "./logo.png",
+        "sizes": "512x512",
+        "type": "image/png"
       }
     ]
   }' />
@@ -276,6 +280,9 @@
     let unsubscribers = [];
     let toastTimer = null;
 
+    // =========================================================================
+    // FUNGSI HELPER & UTILITAS
+    // =========================================================================
     function showToast(message, type = 'success') {
       state.toast = { message, type };
       render();
@@ -294,6 +301,55 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatTanggalIndo(dateStr) {
+      if (!dateStr) return '-';
+      const parts = String(dateStr).split('-');
+      if (parts.length !== 3) return dateStr;
+      const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const bIdx = parseInt(parts[1], 10) - 1;
+      return `${parts[2]} ${bulan[bIdx] || parts[1]} ${parts[0]}`;
+    }
+
+    function formatTanggalRingkas(dateObj) {
+      const hari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+      const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${hari[dateObj.getDay()]}, ${dateObj.getDate()} ${bulan[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function buildFullNomorSurat(kodeSurat, nomorUrut) {
+      const s = state.nomorSettings;
+      const kode = (kodeSurat || s.kodeSuratDefault || '400.3.5').trim();
+      const urut = (nomorUrut || '001').trim();
+      const lembaga = (s.kodeLembaga || 'SDN-PULE1').trim();
+      const tahun = (s.tahun || String(new Date().getFullYear())).trim();
+      return `${kode}/${urut}/${lembaga}/${tahun}`;
+    }
+
+    function getStatusBadge(status) {
+      const map = {
+        'Baru': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Didisposisi': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Selesai': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Draft': 'bg-slate-100 text-slate-600 border-slate-200',
+        'Terkirim': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Arsip': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Pending': 'bg-amber-50 text-amber-700 border-amber-200'
+      };
+      const cls = map[status] || 'bg-slate-100 text-slate-600 border-slate-200';
+      return `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cls}">${escapeHtml(status || '-')}</span>`;
+    }
+
+    function getSifatBadge(sifat) {
+      const map = {
+        'Biasa': 'bg-slate-100 text-slate-600',
+        'Penting': 'bg-amber-100 text-amber-800',
+        'Segera': 'bg-rose-100 text-rose-700',
+        'Rahasia': 'bg-purple-100 text-purple-700'
+      };
+      const cls = map[sifat] || 'bg-slate-100 text-slate-600';
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${cls}">${escapeHtml(sifat || 'Biasa')}</span>`;
     }
 
     function renderLenteraLogoSvg(className = 'w-6 h-6') {
@@ -317,158 +373,152 @@
       `;
     }
 
-    function formatTanggalIndo(dateStr) {
-      if (!dateStr) return '-';
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const parts = dateStr.split('-');
-      if (parts.length !== 3) return dateStr;
-      const y = parts[0];
-      const m = months[parseInt(parts[1], 10) - 1] || parts[1];
-      const d = parseInt(parts[2], 10);
-      return `${d} ${m} ${y}`;
+    function renderBrandLogo(imgClass = 'w-full h-full object-cover', fallbackSvgClass = 'w-6 h-6') {
+      return `
+        <img src="./logo.png" alt="Logo LENTERA SDN PULE 1" class="${imgClass}"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <span style="display:none" class="w-full h-full items-center justify-center">
+          ${renderLenteraLogoSvg(fallbackSvgClass)}
+        </span>
+      `;
     }
 
-    function formatTanggalRingkas(dateObj) {
-      const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      return `${days[dateObj.getDay()]}, ${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
-    }
-
-    function buildFullNomorSurat(kodeSurat, nomorUrut) {
-      const kode = (kodeSurat || state.nomorSettings.kodeSuratDefault || '400.3.5').trim();
-      const urut = (nomorUrut || '001').trim();
-      const lembaga = (state.nomorSettings.kodeLembaga || 'SDN-PULE1').trim();
-      const tahun = (state.nomorSettings.tahun || String(new Date().getFullYear())).trim();
-      return `${kode}/${urut}/${lembaga}/${tahun}`;
-    }
-
-    function getSifatBadge(sifat) {
-      const map = {
-        Biasa: 'bg-slate-100 text-slate-600',
-        Penting: 'bg-amber-50 text-amber-700',
-        Segera: 'bg-rose-50 text-rose-700',
-        Rahasia: 'bg-purple-50 text-purple-700'
-      };
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${map[sifat] || map.Biasa}">${escapeHtml(sifat || 'Biasa')}</span>`;
-    }
-
-    function getStatusBadge(status) {
-      const map = {
-        Baru: 'bg-blue-50 text-blue-700',
-        Didisposisi: 'bg-amber-50 text-amber-700',
-        Selesai: 'bg-emerald-50 text-emerald-700',
-        Draft: 'bg-slate-100 text-slate-600',
-        Terkirim: 'bg-emerald-50 text-emerald-700',
-        Arsip: 'bg-indigo-50 text-indigo-700',
-        Pending: 'bg-amber-50 text-amber-700',
-        Proses: 'bg-blue-50 text-blue-700'
-      };
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${map[status] || 'bg-slate-100 text-slate-600'}">${escapeHtml(status || '-')}</span>`;
-    }
-
-    function initPreviewData() {
+    // =========================================================================
+    // DATA DEMO (MODE PREVIEW) & OPERASI FIRESTORE REAL-TIME
+    // =========================================================================
+    function loadPreviewSampleData() {
       const today = new Date().toISOString().slice(0, 10);
-      state.suratMasuk = [
-        {
-          id: 'sm-1',
-          noAgenda: 'AGD-001',
-          noSurat: '421.2/114/418.20/2026',
-          tglSurat: today,
-          tglTerima: today,
-          pengirim: 'Dinas Pendidikan Kabupaten Kediri',
-          perihal: 'Undangan Sosialisasi Pengelolaan Dana BOS Tahun Anggaran 2026',
-          sifat: 'Penting',
-          status: 'Baru',
-          lampiranUrl: '',
-          catatan: 'Harap dihadiri Kepala Sekolah dan Bendahara BOS'
-        }
-      ];
-      state.suratKeluar = [
-        {
-          id: 'sk-1',
-          kodeSurat: '400.3.5.5',
-          nomorUrut: '001',
-          noSurat: buildFullNomorSurat('400.3.5.5', '001'),
-          tglSurat: today,
-          tujuan: 'Korwil Dinas Pendidikan Kecamatan Kandat',
-          perihal: 'Surat Pengantar Laporan Pertanggungjawaban (SPJ) Dana BOS',
-          sifat: 'Biasa',
-          status: 'Terkirim',
-          lampiranUrl: '',
-          keterangan: 'Dikirim rangkap 2 beserta lampiran'
-        }
-      ];
-      state.disposisi = [
-        {
-          id: 'dp-1',
-          suratMasukId: 'sm-1',
-          noSurat: '421.2/114/418.20/2026',
-          perihalSurat: 'Undangan Sosialisasi Pengelolaan Dana BOS Tahun Anggaran 2026',
-          tujuanDisposisi: 'Bendahara BOS SDN Pule 1',
-          instruksi: 'Siapkan berkas RKAS dan hadir tepat waktu',
-          batasWaktu: today,
-          status: 'Pending'
-        }
-      ];
+      if (state.suratMasuk.length === 0) {
+        state.suratMasuk = [
+          {
+            id: 'sm-1',
+            noAgenda: 'AGD-001',
+            noSurat: '421.2/148/418.20/2026',
+            tglSurat: today,
+            tglTerima: today,
+            pengirim: 'Dinas Pendidikan Kabupaten Kediri',
+            perihal: 'Undangan Sosialisasi Kurikulum & Asesmen Sekolah Dasar',
+            sifat: 'Penting',
+            status: 'Baru',
+            lampiranUrl: '',
+            catatan: 'Harap hadir tepat waktu membawa laptop.'
+          },
+          {
+            id: 'sm-2',
+            noAgenda: 'AGD-002',
+            noSurat: '005/089/KORWIL-WATES/2026',
+            tglSurat: today,
+            tglTerima: today,
+            pengirim: 'Korwil Pendidikan Kecamatan Wates',
+            perihal: 'Pemberitahuan Pendataan Dapodik Semester Genap',
+            sifat: 'Segera',
+            status: 'Didisposisi',
+            lampiranUrl: '',
+            catatan: ''
+          }
+        ];
+      }
+      if (state.suratKeluar.length === 0) {
+        state.suratKeluar = [
+          {
+            id: 'sk-1',
+            kodeSurat: '400.3.5.5',
+            nomorUrut: '001',
+            noSurat: buildFullNomorSurat('400.3.5.5', '001'),
+            tglSurat: today,
+            tujuan: 'Tim Manajemen BOS Dinas Pendidikan',
+            perihal: 'Laporan Realisasi Penggunaan Dana BOS Triwulan I',
+            sifat: 'Penting',
+            status: 'Terkirim',
+            lampiranUrl: '',
+            keterangan: 'Sudah dikirim melalui portal BOS.'
+          }
+        ];
+      }
+      if (state.disposisi.length === 0) {
+        state.disposisi = [
+          {
+            id: 'dp-1',
+            suratMasukId: 'sm-2',
+            noSurat: '005/089/KORWIL-WATES/2026',
+            perihalSurat: 'Pemberitahuan Pendataan Dapodik Semester Genap',
+            tujuanDisposisi: 'Operator Dapodik Sekolah',
+            instruksi: 'Segera lakukan sinkronisasi data peserta didik dan PTK sebelum tenggat waktu.',
+            batasWaktu: today,
+            status: 'Pending'
+          }
+        ];
+      }
     }
 
-    function clearSubscriptions() {
-      unsubscribers.forEach(unsub => {
-        try { unsub(); } catch (e) {}
+    function clearListeners() {
+      unsubscribers.forEach(fn => {
+        try { fn(); } catch (e) {}
       });
       unsubscribers = [];
     }
 
-    function startFirestoreListeners() {
-      if (IS_PREVIEW || !db) return;
-      clearSubscriptions();
+    function initRealtimeListeners() {
+      clearListeners();
+      if (IS_PREVIEW || !db) {
+        loadPreviewSampleData();
+        render();
+        return;
+      }
 
+      // 1. Surat Masuk
       const unsubSm = onSnapshot(collection(db, 'surat_masuk'), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (b.tglTerima || '').localeCompare(a.tglTerima || ''));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         state.suratMasuk = list;
         render();
-      }, (err) => console.error('Firestore surat_masuk error:', err));
+      }, (err) => {
+        showToast('Gagal memuat surat masuk: ' + err.message, 'error');
+      });
 
+      // 2. Surat Keluar
       const unsubSk = onSnapshot(collection(db, 'surat_keluar'), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (b.tglSurat || '').localeCompare(a.tglSurat || ''));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         state.suratKeluar = list;
         render();
-      }, (err) => console.error('Firestore surat_keluar error:', err));
+      }, (err) => {
+        showToast('Gagal memuat surat keluar: ' + err.message, 'error');
+      });
 
+      // 3. Disposisi
       const unsubDp = onSnapshot(collection(db, 'disposisi'), (snap) => {
         const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        list.sort((a, b) => (b.batasWaktu || '').localeCompare(a.batasWaktu || ''));
+        list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
         state.disposisi = list;
         render();
-      }, (err) => console.error('Firestore disposisi error:', err));
+      });
 
-      const unsubSet = onSnapshot(doc(db, 'settings', 'penomoran_surat'), (docSnap) => {
+      // 4. Settings Penomoran & Master Kode
+      const unsubSet = onSnapshot(doc(db, 'settings', 'penomoran'), (docSnap) => {
         if (docSnap.exists()) {
           const data = docSnap.data();
           state.nomorSettings = {
-            kodeSuratDefault: data.kodeSuratDefault || '400.3.5',
-            kodeLembaga: data.kodeLembaga || 'SDN-PULE1',
-            tahun: data.tahun || String(new Date().getFullYear()),
+            ...state.nomorSettings,
+            ...data,
             daftarKode: Array.isArray(data.daftarKode) && data.daftarKode.length > 0
               ? data.daftarKode
-              : JSON.parse(JSON.stringify(DEFAULT_KODE_SURAT_DINAS))
+              : state.nomorSettings.daftarKode
           };
           render();
         }
-      }, (err) => console.error('Firestore settings error:', err));
+      });
 
       unsubscribers.push(unsubSm, unsubSk, unsubDp, unsubSet);
     }
 
     // =========================================================================
-    // AUTENTIKASI ADMIN (GOOGLE SIGN-IN / 2 AKUN GMAIL TERDAFTAR)
+    // AUTENTIKASI GMAIL ADMIN (DUAL-ADMIN GOOGLE SIGN-IN)
     // =========================================================================
-    function isAllowedAdmin(email) {
+    function isEmailAllowed(email) {
       if (!email) return false;
       const normalized = email.trim().toLowerCase();
-      return ALLOWED_ADMIN_EMAILS.some(allowed => allowed.trim().toLowerCase() === normalized);
+      return ALLOWED_ADMIN_EMAILS.map(e => e.trim().toLowerCase()).includes(normalized);
     }
 
     async function handleGoogleAdminLogin() {
@@ -476,143 +526,116 @@
         state.currentUser = {
           uid: 'preview-admin',
           nama: 'Admin SDN Pule 1',
-          email: ALLOWED_ADMIN_EMAILS[0],
+          email: ALLOWED_ADMIN_EMAILS[0] || 'admin1@gmail.com',
           role: 'admin'
         };
-        initPreviewData();
-        showToast('Berhasil masuk ke Mode Preview sebagai Admin');
-        render();
+        initRealtimeListeners();
+        showToast('Masuk sebagai Admin (Mode Preview)');
+        return;
+      }
+
+      if (!auth || !googleProvider) {
+        showToast('Konfigurasi Firebase belum diisi.', 'error');
         return;
       }
 
       try {
         state.loading = true;
         render();
-        const cred = await signInWithPopup(auth, googleProvider);
-        const signedEmail = (cred.user.email || '').toLowerCase();
+        const result = await signInWithPopup(auth, googleProvider);
+        const user = result.user;
 
-        if (!isAllowedAdmin(signedEmail)) {
+        if (!isEmailAllowed(user.email)) {
           await signOut(auth);
-          showToast(`Akses ditolak! Email (${signedEmail}) bukan Admin terdaftar.`, 'error');
+          state.currentUser = null;
           state.loading = false;
           render();
+          showToast(`Akses Ditolak: Email ${user.email} bukan Admin terdaftar.`, 'error');
           return;
         }
 
         state.currentUser = {
-          uid: cred.user.uid,
-          nama: cred.user.displayName || 'Administrator',
-          email: cred.user.email,
-          photoURL: cred.user.photoURL || '',
+          uid: user.uid,
+          nama: user.displayName || 'Administrator',
+          email: user.email,
           role: 'admin'
         };
-        startFirestoreListeners();
-        showToast('Login Admin dengan Google berhasil');
+        state.loading = false;
+        initRealtimeListeners();
+        showToast(`Selamat datang, ${state.currentUser.nama}!`);
       } catch (err) {
-        console.error(err);
-        if (err.code !== 'auth/popup-closed-by-user') {
-          showToast('Gagal login dengan Google. Pastikan domain sudah terdaftar di Firebase.', 'error');
-        }
-      } finally {
         state.loading = false;
         render();
+        if (err.code !== 'auth/popup-closed-by-user') {
+          showToast('Gagal login Google: ' + err.message, 'error');
+        }
       }
     }
 
     async function handleLogout() {
-      clearSubscriptions();
-      if (!IS_PREVIEW && auth && auth.currentUser) {
-        try { await signOut(auth); } catch (e) {}
+      clearListeners();
+      if (!IS_PREVIEW && auth) {
+        try {
+          await signOut(auth);
+        } catch (e) {}
       }
       state.currentUser = null;
       state.activeMenu = 'dashboard';
-      state.searchQuery = '';
-      state.filterStatus = 'SEMUA';
       state.modal = null;
-      showToast('Anda telah keluar dari sistem');
       render();
+      showToast('Anda telah keluar dari sistem.');
     }
 
     if (!IS_PREVIEW && auth) {
       onAuthStateChanged(auth, async (user) => {
         if (user) {
-          if (!isAllowedAdmin(user.email)) {
+          if (!isEmailAllowed(user.email)) {
             await signOut(auth);
             state.currentUser = null;
             render();
             return;
           }
-          if (!state.currentUser) {
-            state.currentUser = {
-              uid: user.uid,
-              nama: user.displayName || 'Administrator',
-              email: user.email,
-              photoURL: user.photoURL || '',
-              role: 'admin'
-            };
-            startFirestoreListeners();
-            render();
-          }
+          state.currentUser = {
+            uid: user.uid,
+            nama: user.displayName || 'Administrator',
+            email: user.email,
+            role: 'admin'
+          };
+          initRealtimeListeners();
+        } else {
+          state.currentUser = null;
+          render();
         }
       });
     }
 
     // =========================================================================
-    // OPERASI CRUD (DUAL-MODE: IN-MEMORY PREVIEW VS FIRESTORE PRODUKSI)
+    // CRUD OPERATIONS (SURAT MASUK, SURAT KELUAR, DISPOSISI, PENGATURAN)
     // =========================================================================
     async function saveSuratMasuk(payload, editId = null) {
       if (IS_PREVIEW) {
         if (editId) {
           state.suratMasuk = state.suratMasuk.map(item => item.id === editId ? { ...item, ...payload } : item);
-          showToast('Surat masuk diperbarui (Preview)');
         } else {
           state.suratMasuk.unshift({ id: 'sm-' + Date.now(), ...payload });
-          showToast('Surat masuk ditambahkan (Preview)');
         }
         state.modal = null;
         render();
+        showToast(editId ? 'Surat masuk diperbarui.' : 'Surat masuk berhasil dicatat.');
         return;
       }
 
       try {
         if (editId) {
-          await updateDoc(doc(db, 'surat_masuk', editId), payload);
-          showToast('Surat masuk berhasil diperbarui');
+          await updateDoc(doc(db, 'surat_masuk', editId), { ...payload, updatedAt: serverTimestamp() });
         } else {
-          await addDoc(collection(db, 'surat_masuk'), {
-            ...payload,
-            createdBy: state.currentUser?.nama || 'System',
-            createdAt: serverTimestamp()
-          });
-          showToast('Surat masuk berhasil disimpan');
+          await addDoc(collection(db, 'surat_masuk'), { ...payload, createdAt: serverTimestamp() });
         }
         state.modal = null;
         render();
+        showToast(editId ? 'Surat masuk diperbarui.' : 'Surat masuk berhasil disimpan.');
       } catch (err) {
-        console.error(err);
-        showToast('Gagal menyimpan surat masuk ke database', 'error');
-      }
-    }
-
-    async function deleteItem(colName, id) {
-      if (IS_PREVIEW) {
-        if (colName === 'surat_masuk') state.suratMasuk = state.suratMasuk.filter(i => i.id !== id);
-        if (colName === 'surat_keluar') state.suratKeluar = state.suratKeluar.filter(i => i.id !== id);
-        if (colName === 'disposisi') state.disposisi = state.disposisi.filter(i => i.id !== id);
-        state.modal = null;
-        showToast('Data berhasil dihapus (Preview)');
-        render();
-        return;
-      }
-
-      try {
-        await deleteDoc(doc(db, colName, id));
-        state.modal = null;
-        showToast('Data berhasil dihapus');
-        render();
-      } catch (err) {
-        console.error(err);
-        showToast('Gagal menghapus data (Pastikan email Anda terdaftar di Firestore Rules)', 'error');
+        showToast('Gagal menyimpan: ' + err.message, 'error');
       }
     }
 
@@ -620,33 +643,26 @@
       if (IS_PREVIEW) {
         if (editId) {
           state.suratKeluar = state.suratKeluar.map(item => item.id === editId ? { ...item, ...payload } : item);
-          showToast('Surat keluar diperbarui (Preview)');
         } else {
           state.suratKeluar.unshift({ id: 'sk-' + Date.now(), ...payload });
-          showToast('Surat keluar ditambahkan (Preview)');
         }
         state.modal = null;
         render();
+        showToast(editId ? 'Surat keluar diperbarui.' : 'Surat keluar berhasil diterbitkan.');
         return;
       }
 
       try {
         if (editId) {
-          await updateDoc(doc(db, 'surat_keluar', editId), payload);
-          showToast('Surat keluar berhasil diperbarui');
+          await updateDoc(doc(db, 'surat_keluar', editId), { ...payload, updatedAt: serverTimestamp() });
         } else {
-          await addDoc(collection(db, 'surat_keluar'), {
-            ...payload,
-            createdBy: state.currentUser?.nama || 'System',
-            createdAt: serverTimestamp()
-          });
-          showToast('Surat keluar berhasil disimpan');
+          await addDoc(collection(db, 'surat_keluar'), { ...payload, createdAt: serverTimestamp() });
         }
         state.modal = null;
         render();
+        showToast(editId ? 'Surat keluar diperbarui.' : 'Surat keluar berhasil disimpan.');
       } catch (err) {
-        console.error(err);
-        showToast('Gagal menyimpan surat keluar', 'error');
+        showToast('Gagal menyimpan: ' + err.message, 'error');
       }
     }
 
@@ -654,134 +670,126 @@
       if (IS_PREVIEW) {
         state.disposisi.unshift({ id: 'dp-' + Date.now(), ...payload });
         if (payload.suratMasukId) {
-          state.suratMasuk = state.suratMasuk.map(s =>
-            s.id === payload.suratMasukId ? { ...s, status: 'Didisposisi' } : s
-          );
+          state.suratMasuk = state.suratMasuk.map(s => s.id === payload.suratMasukId ? { ...s, status: 'Didisposisi' } : s);
         }
         state.modal = null;
-        showToast('Disposisi berhasil dibuat (Preview)');
         render();
+        showToast('Lembar disposisi berhasil dikirim.');
         return;
       }
 
       try {
-        await addDoc(collection(db, 'disposisi'), {
-          ...payload,
-          createdAt: serverTimestamp()
-        });
+        await addDoc(collection(db, 'disposisi'), { ...payload, createdAt: serverTimestamp() });
         if (payload.suratMasukId) {
-          await updateDoc(doc(db, 'surat_masuk', payload.suratMasukId), {
-            status: 'Didisposisi'
-          });
+          await updateDoc(doc(db, 'surat_masuk', payload.suratMasukId), { status: 'Didisposisi' });
         }
         state.modal = null;
-        showToast('Disposisi berhasil disimpan');
         render();
+        showToast('Disposisi berhasil dikirim.');
       } catch (err) {
-        console.error(err);
-        showToast('Gagal membuat disposisi', 'error');
+        showToast('Gagal mengirim disposisi: ' + err.message, 'error');
       }
     }
 
-    async function updateDisposisiStatus(id, newStatus, suratMasukId) {
+    async function updateDisposisiStatus(id, status, suratMasukId) {
       if (IS_PREVIEW) {
-        state.disposisi = state.disposisi.map(d => d.id === id ? { ...d, status: newStatus } : d);
-        if (newStatus === 'Selesai' && suratMasukId) {
+        state.disposisi = state.disposisi.map(d => d.id === id ? { ...d, status } : d);
+        if (suratMasukId && status === 'Selesai') {
           state.suratMasuk = state.suratMasuk.map(s => s.id === suratMasukId ? { ...s, status: 'Selesai' } : s);
         }
-        showToast(`Status disposisi diubah menjadi ${newStatus}`);
         render();
+        showToast('Status disposisi diperbarui.');
         return;
       }
 
       try {
-        await updateDoc(doc(db, 'disposisi', id), { status: newStatus });
-        if (newStatus === 'Selesai' && suratMasukId) {
+        await updateDoc(doc(db, 'disposisi', id), { status });
+        if (suratMasukId && status === 'Selesai') {
           await updateDoc(doc(db, 'surat_masuk', suratMasukId), { status: 'Selesai' });
         }
-        showToast(`Status disposisi diperbarui: ${newStatus}`);
+        showToast('Disposisi ditandai selesai.');
       } catch (err) {
-        console.error(err);
-        showToast('Gagal memperbarui status disposisi', 'error');
+        showToast('Gagal memperbarui status: ' + err.message, 'error');
       }
     }
 
-    async function saveNomorSettings(newSettings) {
-      state.nomorSettings = {
-        ...state.nomorSettings,
-        ...newSettings
-      };
-
+    async function saveNomorSettings(partialSettings) {
+      const updated = { ...state.nomorSettings, ...partialSettings };
       if (IS_PREVIEW) {
-        showToast('Pengaturan penomoran disimpan (Preview)');
+        state.nomorSettings = updated;
         render();
+        showToast('Pengaturan penomoran disimpan.');
         return;
       }
 
       try {
-        await setDoc(doc(db, 'settings', 'penomoran_surat'), {
-          kodeSuratDefault: state.nomorSettings.kodeSuratDefault,
-          kodeLembaga: state.nomorSettings.kodeLembaga,
-          tahun: state.nomorSettings.tahun,
-          daftarKode: state.nomorSettings.daftarKode,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-        showToast('Pengaturan penomoran surat berhasil disimpan');
-        render();
+        await setDoc(doc(db, 'settings', 'penomoran'), updated, { merge: true });
+        showToast('Pengaturan penomoran disimpan ke database.');
       } catch (err) {
-        console.error(err);
-        showToast('Gagal menyimpan pengaturan (Hanya Admin)', 'error');
+        showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteItem(col, id) {
+      if (IS_PREVIEW) {
+        if (col === 'surat_masuk') state.suratMasuk = state.suratMasuk.filter(i => i.id !== id);
+        if (col === 'surat_keluar') state.suratKeluar = state.suratKeluar.filter(i => i.id !== id);
+        if (col === 'disposisi') state.disposisi = state.disposisi.filter(i => i.id !== id);
+        state.modal = null;
+        render();
+        showToast('Data berhasil dihapus.');
+        return;
+      }
+
+      try {
+        await deleteDoc(doc(db, col, id));
+        state.modal = null;
+        render();
+        showToast('Data berhasil dihapus.');
+      } catch (err) {
+        showToast('Gagal menghapus: ' + err.message, 'error');
       }
     }
 
     // =========================================================================
-    // KOMPONEN UI: HALAMAN LOGIN (KHUSUS 1 ADMIN GMAIL)
+    // KOMPONEN UI: HALAMAN LOGIN (GOOGLE SIGN-IN KHUSUS ADMIN)
     // =========================================================================
     function renderLoginView() {
       return `
         <div class="w-full h-full flex items-center justify-center p-4 bg-[#F8FAFC] overflow-y-auto">
-          <div class="w-full max-w-md bg-white rounded-3xl shadow-soft border border-slate-100 p-7 sm:p-9">
-            ${IS_PREVIEW ? `
-              <div class="mb-6 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 text-amber-800 text-xs font-semibold">
-                  <i data-lucide="flask-conical" class="w-4 h-4 shrink-0"></i>
-                  <span>Mode Preview Aktif (Simulasi Login Gmail)</span>
-                </div>
-                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900">Demo</span>
-              </div>
-            ` : ''}
-
+          <div class="w-full max-w-md bg-white rounded-3xl p-7 sm:p-9 shadow-soft border border-slate-100">
+            <!-- Logo & Identitas Sekolah -->
             <div class="flex flex-col items-center text-center mb-8">
-              <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-card mb-4">
-                ${renderLenteraLogoSvg('w-10 h-10')}
+              <div class="w-20 h-20 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-card mb-4 overflow-hidden border-2 border-white ring-2 ring-blue-100">
+                ${renderBrandLogo('w-full h-full object-cover', 'w-10 h-10')}
               </div>
               <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800 tracking-tight">LENTERA SDN PULE 1</h1>
               <p class="text-xs font-medium text-slate-400 mt-1">Layanan Elektronik Tata Persuratan dan Arsip</p>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center mb-6">
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold mb-2">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                <span>Akses Terbatas Administrator</span>
-              </div>
-              <p class="text-xs text-slate-500 leading-relaxed">
-                Silakan masuk menggunakan akun <strong>Gmail Administrator</strong> yang terdaftar pada sistem.
+            <!-- Keterangan Login Gmail -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-center mb-5">
+              <p class="text-xs font-medium text-slate-600 leading-relaxed">
+                Silakan masuk menggunakan akun <strong class="text-slate-800">Gmail Administrator</strong> yang terdaftar pada sistem.
               </p>
             </div>
 
+            <!-- Tombol Login dengan Google -->
             <button type="button" data-action="login-google" ${state.loading ? 'disabled' : ''}
-              class="w-full py-3.5 px-4 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 hover:border-blue-500 font-bold text-sm shadow-soft transition-all flex items-center justify-center gap-3">
-              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.77 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.91 6.16-4.91z"/>
-                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
-                <path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-              </svg>
-              <span>${state.loading ? 'Menghubungkan ke Google...' : 'Masuk dengan Akun Gmail'}</span>
+              class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-card transition-all flex items-center justify-center gap-3 disabled:opacity-60">
+              <span class="w-6 h-6 rounded-full bg-white flex items-center justify-center shrink-0">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                  <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/>
+                  <path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14Z"/>
+                  <path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.83l4.01 3.14c.98-2.95 3.73-5.22 6.98-5.22Z"/>
+                </svg>
+              </span>
+              <span>${state.loading ? 'Memverifikasi Akun...' : 'Masuk dengan Akun Gmail'}</span>
             </button>
 
-            <div class="mt-6 pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
-              Tidak bisa login? Hubungi Operator Sekolah
+            <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+              <p class="text-[11px] font-medium text-slate-400">Tidak bisa login? Hubungi Operator Sekolah</p>
             </div>
           </div>
         </div>
@@ -806,11 +814,11 @@
 
       return `
         <div class="space-y-6">
-          <!-- Section Header -->
+          <!-- Welcome Header + Quick Actions -->
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">Ringkasan Persuratan</h2>
-              <p class="text-xs text-slate-400 mt-0.5">Pantau aktivitas surat masuk, surat keluar, dan disposisi secara real-time</p>
+              <h1 class="text-lg sm:text-xl font-extrabold text-slate-800">Ringkasan Persuratan</h1>
+              <p class="text-xs text-slate-400 mt-0.5">Pantau agenda surat masuk, surat keluar, dan disposisi SDN Pule 1</p>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" data-action="open-modal" data-modal="surat-masuk"
@@ -826,7 +834,7 @@
             </div>
           </div>
 
-          <!-- 3-Column Featured Cards (Sesuai Gaya Referensi Gambar) -->
+          <!-- 3-Column Featured Cards -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <!-- Card 1: Vibrant Royal Blue Highlight -->
             <div class="blue-card-pattern rounded-2xl p-5 text-white shadow-card flex flex-col justify-between min-h-[168px]">
@@ -1697,8 +1705,8 @@
             <div>
               <!-- Brand Logo -->
               <div class="px-6 flex items-center gap-3 mb-9">
-                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/25 shrink-0">
-                  ${renderLenteraLogoSvg('w-6 h-6')}
+                <div class="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/25 shrink-0 overflow-hidden border border-slate-100">
+                  ${renderBrandLogo('w-full h-full object-cover', 'w-6 h-6')}
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm text-slate-800 leading-tight truncate">LENTERA</div>
@@ -1740,7 +1748,7 @@
 
           <!-- MAIN CONTENT AREA -->
           <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-            <!-- TOP HEADER BAR (Dengan Search Bar + Tanggal Hari Ini & User Ringkas di Sudut Kanan Atas) -->
+            <!-- TOP HEADER BAR -->
             <header class="bg-white/90 backdrop-blur-md border-b border-slate-100 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-3 shrink-0">
               <!-- Search Pill -->
               <div class="relative flex-1 max-w-md">
@@ -1752,13 +1760,11 @@
 
               <!-- Sudut Kanan Atas: Tanggal Hari Ini + Profil User Ringkas -->
               <div class="flex items-center gap-2 shrink-0">
-                <!-- Pill Tanggal Sekarang -->
                 <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">
                   <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i>
                   <span>${todayStr}</span>
                 </div>
 
-                <!-- Pill User Aktif Ringkas -->
                 <div class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#1D325D] text-white shadow-xs">
                   <div class="w-6 h-6 rounded-full bg-blue-500 text-white text-[11px] font-extrabold flex items-center justify-center">
                     ${escapeHtml((user?.nama || 'A').charAt(0).toUpperCase())}
@@ -1768,7 +1774,6 @@
                   </div>
                 </div>
 
-                <!-- Mobile Logout Button -->
                 <button type="button" data-action="logout" title="Keluar"
                   class="md:hidden p-2 rounded-full bg-slate-100 text-slate-600 hover:text-rose-600">
                   <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -1841,7 +1846,6 @@
     }
 
     function bindEvents() {
-      // Global Search
       const searchInput = document.getElementById('global-search-input');
       if (searchInput) {
         searchInput.oninput = (e) => {
@@ -1850,7 +1854,6 @@
         };
       }
 
-      // Local Search (Nomor Surat, Nama Surat, Tanggal Surat)
       const localNoInput = document.getElementById('local-search-nosurat');
       if (localNoInput) {
         localNoInput.oninput = (e) => {
@@ -1875,7 +1878,6 @@
         };
       }
 
-      // Live Preview Nomor Surat Keluar
       const skKode = document.getElementById('sk-kode-surat');
       const skUrut = document.getElementById('sk-nomor-urut');
       const livePreview = document.getElementById('live-preview-nomor-surat');
@@ -1887,7 +1889,6 @@
         skUrut.oninput = updateLivePreview;
       }
 
-      // Form Surat Masuk
       const formSm = document.getElementById('form-surat-masuk');
       if (formSm) {
         formSm.onsubmit = (e) => {
@@ -1909,7 +1910,6 @@
         };
       }
 
-      // Form Surat Keluar
       const formSk = document.getElementById('form-surat-keluar');
       if (formSk) {
         formSk.onsubmit = (e) => {
@@ -1933,7 +1933,6 @@
         };
       }
 
-      // Form Disposisi
       const formDp = document.getElementById('form-disposisi');
       if (formDp) {
         formDp.onsubmit = (e) => {
@@ -1951,7 +1950,6 @@
         };
       }
 
-      // Form Settings Penomoran
       const formSet = document.getElementById('form-settings-nomor');
       if (formSet) {
         formSet.onsubmit = (e) => {
@@ -1965,7 +1963,6 @@
         };
       }
 
-      // Form Tambah Kode Dinas
       const formAddKode = document.getElementById('form-add-kode');
       if (formAddKode) {
         formAddKode.onsubmit = (e) => {
@@ -1980,7 +1977,6 @@
       }
     }
 
-    // Delegated Click Events
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
