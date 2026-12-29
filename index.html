@@ -174,22 +174,22 @@
     // =========================================================================
     // KONFIGURASI APLIKASI (SAKLAR MODE & DAFTAR 2 EMAIL GMAIL ADMIN)
     // =========================================================================
-    const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY ke Vercel agar terhubung ke Firebase
+    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY ke Vercel agar terhubung ke Firebase
 
     // Daftar 2 akun Gmail Admin yang diizinkan masuk ke aplikasi
     const ALLOWED_ADMIN_EMAILS = [
-      "admin1@gmail.com",
-      "admin2@gmail.com"
+      "artificial.skyline20@gmail.com",
+      "sahrul.alwi88@gmail.com"
     ];
 
     // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
-      apiKey: "API_KEY_ANDA",
-      authDomain: "PROJECT_ID.firebaseapp.com",
-      projectId: "PROJECT_ID",
-      storageBucket: "PROJECT_ID.appspot.com",
-      messagingSenderId: "SENDER_ID",
-      appId: "APP_ID"
+      apiKey: "AIzaSyB_hq25DrgaFcfmQhL-x-K5pVw5yiqo3qA",
+      authDomain: "lentera-surat.firebaseapp.com",
+      projectId: "lentera-surat",
+      storageBucket: "lentera-surat.firebasestorage.app",
+      messagingSenderId: "187421828885",
+      appId: "1:187421828885:web:e781ec725aac2bab642b1c"
     };
 
     // Inisialisasi Firebase hanya jika IS_PREVIEW === false
