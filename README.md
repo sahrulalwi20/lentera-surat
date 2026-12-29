@@ -1,7 +1,7 @@
 # 🏮 LENTERA SDN PULE 1
 
 <div align="center">
-<img src="./logo.png" alt="Logo LENTERA SDN PULE 1" width="140" />
+<img src="./logo.png" alt="Logo LENTERA SDN PULE 1" width="140" /></div>
   
 **Layanan Elektronik Tata Persuratan dan Arsip — SD Negeri Pule 1**
 
